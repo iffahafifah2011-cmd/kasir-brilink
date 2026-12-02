@@ -7,10 +7,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
 <title>BRILink Smart Kasir V2</title>
 
 
-<script src="https://cdn.tailwindcss.com"></script><script>tailwind.config={darkMode:'class'}</script><script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="./assets/tailwind-static.css"><script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <style>body{font-family:system-ui,sans-serif}.tab.active{background:#1d4ed8;color:white}.hidden{display:none!important}input,select,textarea{min-width:0}.card{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:16px}.dark .card{background:#1e293b;border-color:#334155}.muted{color:#64748b}.dark .muted{color:#94a3b8}
 /* Consistent in-app edit modal */
@@ -92,7 +94,7 @@ button{transition:filter .16s,transform .16s}button:hover{filter:brightness(.97)
   </section>
 </div>
 
-<div id="login" class="min-h-screen flex items-center justify-center p-4"><div class="card w-full max-w-sm text-center"><div class="text-3xl mb-2">🏦</div><h1 class="text-2xl font-bold">BRILink Smart Kasir V2</h1><p class="muted text-sm mb-5">Masuk ke ruang data percobaan V2</p><input id="pin" type="password" placeholder="PIN toko" class="w-full border rounded-xl p-3 mb-3 dark:bg-slate-800 dark:border-slate-600"><button onclick="loginApp()" class="w-full bg-blue-700 text-white rounded-xl p-3 font-bold">Masuk</button><p class="text-xs muted mt-3">V2 menyimpan data terpisah dari versi lama.</p></div></div>
+<div id="login" class="min-h-screen flex items-center justify-center p-4"><div class="card w-full max-w-sm text-center"><div class="text-3xl mb-2">🏦</div><h1 class="text-2xl font-bold">BRILink Smart Kasir V2</h1><p class="muted text-sm mb-5">Masuk ke ruang data percobaan V2</p><form id="loginForm" onsubmit="loginApp(event)" autocomplete="on"><input id="pin" type="password" placeholder="PIN toko" aria-label="PIN toko" autocomplete="current-password" class="w-full border rounded-xl p-3 mb-3 dark:bg-slate-800 dark:border-slate-600"><button type="submit" class="w-full bg-blue-700 text-white rounded-xl p-3 font-bold">Masuk</button></form><p class="text-xs muted mt-3">V2 menyimpan data terpisah dari versi lama.</p></div></div>
 <div id="app" class="hidden">
 <header class="bg-gradient-to-r from-blue-950 to-blue-700 text-white p-4"><div class="max-w-7xl mx-auto flex justify-between items-center gap-3"><div><h1 class="font-bold text-xl">BRILink Smart Kasir <span class="text-xs bg-white/20 px-2 py-1 rounded">V2</span></h1><p class="text-xs text-blue-200">Pusat pencatatan transaksi & saldo lintas platform</p></div><div class="flex gap-2"><button onclick="toggleTheme()" class="bg-white/10 rounded-lg px-3 py-2">🌙</button><button onclick="logout()" class="bg-red-600 rounded-lg px-3 py-2 text-sm">Keluar</button></div></div></header>
 <main class="max-w-7xl mx-auto p-4">
@@ -107,7 +109,7 @@ button{transition:filter .16s,transform .16s}button:hover{filter:brightness(.97)
   <div class="flex flex-wrap gap-2"><button onclick="exportTransactionsExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3 py-2 text-sm font-semibold">📊 Ekspor Excel (CSV)</button><button onclick="exportTransactionsPDF()" class="bg-red-600 hover:bg-red-700 text-white rounded-lg px-3 py-2 text-sm font-semibold">📄 Cetak / PDF</button></div>
 </div>
 <div class="space-y-3 mb-4">
-  <div><label class="text-xs muted block mb-1" for="txSearch">Pencarian</label><input id="txSearch" oninput="renderTransactions()" placeholder="ID, nama, nominal, keterangan..." class="field w-full"></div>
+  <div><label class="text-xs muted block mb-1" for="txSearch">Pencarian</label><input id="txSearch" oninput="scheduleTxSearchRender()" placeholder="ID, nama, nominal, keterangan..." class="field w-full"></div>
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
     <div><label class="text-xs muted block mb-1" for="txDatePreset">Periode</label><select id="txDatePreset" class="field w-full" onchange="applyTxDatePreset()"><option value="all">Semua tanggal</option><option value="today">Hari ini</option><option value="yesterday">Kemarin</option><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="month">Bulan ini</option><option value="custom">Rentang tanggal</option></select></div>
     <div><label class="text-xs muted block mb-1" for="txSort">Urutkan</label><select id="txSort" class="field w-full" onchange="renderTransactions()"><option value="newest">Tanggal terbaru</option><option value="oldest">Tanggal terlama</option><option value="amount-desc">Nominal terbesar</option><option value="amount-asc">Nominal terkecil</option><option value="profit-desc">Profit terbesar</option><option value="profit-asc">Profit terkecil</option></select></div>
@@ -134,7 +136,7 @@ button{transition:filter .16s,transform .16s}button:hover{filter:brightness(.97)
   <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-3"><div class="text-xs text-emerald-700 dark:text-emerald-300">Total profit</div><b id="txSumProfit" class="amount-positive">Rp0</b></div>
   <div class="rounded-xl bg-red-50 dark:bg-red-950/40 p-3"><div class="text-xs text-red-700 dark:text-red-300">Total rugi</div><b id="txSumLoss" class="amount-negative">Rp0</b></div>
 </div>
-<div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left border-b dark:border-slate-700"><th class="p-2">ID / Tanggal</th><th class="p-2">Detail</th><th class="p-2 text-right">Nominal</th><th class="p-2 text-right">Profit</th><th class="p-2 text-center">Aksi</th></tr></thead><tbody id="txRows"></tbody></table></div>
+<div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left border-b dark:border-slate-700"><th class="p-2">ID / Tanggal</th><th class="p-2">Detail</th><th class="p-2 text-right">Nominal</th><th class="p-2 text-right">Profit</th><th class="p-2 text-center">Aksi</th></tr></thead><tbody id="txRows"></tbody></table></div>\n<div id="txPagination" class="flex items-center justify-between gap-3 flex-wrap mt-3 text-sm" aria-live="polite"></div>
 <p class="muted text-xs mt-3">Ringkasan dan file ekspor mengikuti seluruh filter yang sedang aktif. Pelunasan piutang tidak dihitung sebagai profit transaksi baru.</p>
 </div></div></section>
 <section id="wallets" class="panel hidden"><div class="grid sm:grid-cols-2 gap-3 mb-4"><div class="card"><p class="muted text-xs">Total seluruh saldo digital</p><p id="walletDigitalGrandTotal" class="text-2xl font-black mt-1">Rp0</p></div><div class="card"><p class="muted text-xs">Saldo cash tercatat</p><p id="walletCashGrandTotal" class="text-2xl font-black mt-1">Rp0</p></div></div><div class="flex justify-end mb-4"><div class="flex flex-wrap gap-2"><button onclick="resetAllBalances()" class="bg-amber-600 hover:bg-amber-700 text-white rounded-lg px-4 py-2 font-semibold">Reset Semua Saldo ke Rp0</button><button onclick="resetEntireApp()" class="bg-red-700 hover:bg-red-800 text-white rounded-lg px-4 py-2 font-semibold">Reset Seluruh Aplikasi</button></div></div><div class="grid lg:grid-cols-2 gap-4"><div class="card"><h2 class="font-bold text-lg mb-3">Saldo digital</h2><p class="muted text-sm mb-3">Masukkan saldo yang benar-benar terlihat di aplikasi masing-masing akun. Saldo tercatat dan saldo real akan dibandingkan sebelum dikoreksi.</p><div id="walletInputs" class="space-y-3"></div>
@@ -225,15 +227,47 @@ const ACC=[['BRI','BRI (BRImo/BRILink)'],['JAGO','Bank Jago (termasuk Cadangan &
 const TYPES=['Tarik Tunai BRI (EDC)','Transfer BRI (EDC)','Tagihan BRI (EDC)','Tarik Tunai BRI (Non-EDC / App)','Transfer BRI (Non-EDC / App)','Tagihan BRI (Non-EDC / App)','Tarik Tunai Bank Lain (EDC)','Transfer Bank Lain (EDC)','Tarik Tunai Bank Lain (Non-EDC / App)','Transfer Bank Lain (Non-EDC / App)','PKH','Top Up DANA & e-Wallet','Tarik Tunai DANA & e-Wallet','PLN Token','PLN Tagihan (Non-EDC / App)','PLN Tagihan (EDC)','Pulsa','Paket Data','Pajak Kendaraan','Pajak Kendaraan + Print'];
 const DEFAULT={balances:{BRI:10000000,JAGO:8052926,DANA:207000,SEABANK:300000,AMAR:300000},cashDenoms:{100000:197,50000:13,20000:2,10000:14,5000:20,2000:203,1000:28,500:72},transactions:[],debts:[],transfers:[],events:[],refunds:[],reconciliations:[],digitalChecks:[],cashChecks:[],cashCountDenoms:null,rates:{},createdAt:Date.now()};
 const money=n=>'Rp'+Math.round(Number(n)||0).toLocaleString('id-ID');const moneyDigits=n=>Math.round(Number(n)||0).toLocaleString('id-ID');const today=()=>new Date().toISOString().slice(0,10);const clone=x=>JSON.parse(JSON.stringify(x));const accName=id=>ACC.find(x=>x[0]===id)?.[1]||id;const cashTotal=()=>DENOMS.reduce((s,d)=>s+d*(Number(state.cashDenoms?.[d])||0),0)+(Number(state.cashAdjustment)||0);const balance=id=>id==='CASH'?cashTotal():Number(state.balances?.[id]||0);const totalDigital=()=>ACC.filter(a=>a[0]!=='CASH').reduce((s,a)=>s+Number(state.balances?.[a[0]]||0),0);const openDebt=()=>state.debts.reduce((s,d)=>s+Math.max(0,d.remaining),0);const totalAssets=()=>cashTotal()+totalDigital()+openDebt();
-function loginApp(){pin=document.getElementById('pin').value.trim();if(!pin)return alert('Masukkan PIN.');const ref=db.ref('stores/'+pin+'/v2');ref.once('value').then(s=>{if(!s.exists())return ref.set(DEFAULT).then(()=>startApp(ref));startApp(ref)}).catch(e=>alert('Gagal membuka data V2: '+e.message))}
-function startApp(ref){document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab==='transactions'));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('hidden',x.id!=='transactions'));if(listener)ref.off('value',listener);listener=s=>{state=s.val()||clone(DEFAULT);normalize();renderAll();migrateCashoutDebtAmounts()};ref.on('value',listener);setupForms()}
+function loginApp(e){
+  if(e)e.preventDefault();
+  pin=document.getElementById('pin').value.trim();
+  if(!pin)return alert('Masukkan PIN.');
+  sessionIdsNormalized=false;
+  const ref=db.ref('stores/'+pin+'/v2');
+  let appStarted=false,initialHandled=false;
+  if(listener)ref.off('value',listener);
+  listener=s=>{
+    if(!initialHandled){
+      initialHandled=true;
+      if(!s.exists()){
+        ref.set(clone(DEFAULT)).catch(err=>alert('Gagal membuat data V2: '+(err?.message||err)));
+        return;
+      }
+    }
+    state=s.val()||clone(DEFAULT);
+    normalize();
+    if(!appStarted){startApp(ref);appStarted=true;}
+    scheduleRenderAll();
+    migrateCashoutDebtAmounts();
+  };
+  ref.on('value',listener,err=>alert('Gagal membaca data Firebase: '+(err?.message||err)));
+}
+function startApp(ref){
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab==='transactions'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('hidden',x.id!=='transactions'));
+  setupForms();
+}
 function ensureIds(s){
   const specs=[['transactions','TRX'],['debts','PIU'],['transfers','TRF'],['events','EVT'],['refunds','RFD'],['reconciliations','REK']];
   for(const [key,prefix] of specs){if(!Array.isArray(s[key]))s[key]=[];s[key].forEach((x,i)=>{if(!x.id)x.id=`${prefix}-MIG-${String(i+1).padStart(4,'0')}`;});}
   (s.debts||[]).forEach(d=>{if(!Array.isArray(d.payments))d.payments=[];d.payments.forEach((p,i)=>{if(!p.id)p.id=p.initial?`INIT-${d.transactionId||d.id}`:(!p.createdAt?`INIT-${d.transactionId||d.id}`:`PEL-${d.id}-${i+1}`);if(!p.createdAt&&!p.initial)p.initial=true;});});
 }
+let sessionIdsNormalized=false;
 function normalize(){
-  ensureIds(state);
+  // Record IDs are repaired once per login session. App-created records already receive IDs,
+  // and persist() still runs ensureIds() inside its Firebase transaction as a safety net.
+  if(!sessionIdsNormalized){ensureIds(state);sessionIdsNormalized=true;}
   if(!state.balances)state.balances=clone(DEFAULT.balances);
   if(!state.cashDenoms)state.cashDenoms=clone(DEFAULT.cashDenoms);
   if(!state.cashCountDenoms)state.cashCountDenoms=clone(state.cashDenoms);
@@ -284,9 +318,16 @@ function persist(mutator){
   }).then(r=>{if(!r.committed)throw Error('Firebase tidak mengonfirmasi penyimpanan.');return true;})
    .catch(e=>{alert('Gagal menyimpan: '+(e?.message||e));return false;});
 }
-function id(prefix,arr){return prefix+'-'+String((arr.length?Math.max(...arr.map(x=>Number(String(x.id||'').split('-').pop())||0)):0)+1).padStart(4,'0')}
+function id(prefix,arr){
+  let max=0;
+  for(let i=0;i<arr.length;i++){
+    const n=Number(String(arr[i]?.id||'').split('-').pop())||0;
+    if(n>max)max=n;
+  }
+  return prefix+'-'+String(max+1).padStart(4,'0');
+}
 function logout(){if(listener)db.ref('stores/'+pin+'/v2').off('value',listener);location.reload()}function applySavedTheme(){const t=localStorage.getItem('brilink-theme')||'light';document.documentElement.classList.toggle('dark',t==='dark');const b=document.querySelector('[onclick="toggleTheme()"]');if(b)b.textContent=t==='dark'?'☀️':'🌙'}function toggleTheme(){const dark=!document.documentElement.classList.contains('dark');document.documentElement.classList.toggle('dark',dark);localStorage.setItem('brilink-theme',dark?'dark':'light');const b=document.querySelector('[onclick="toggleTheme()"]');if(b)b.textContent=dark?'☀️':'🌙'}applySavedTheme();
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.add('hidden'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.remove('hidden')}));
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.add('hidden'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.remove('hidden');renderActivePanel()}));
 function fillSelect(id,includeCash=true){const el=document.getElementById(id);if(!el)return;el.innerHTML=ACC.filter(a=>includeCash||a[0]!=='CASH').map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('')}
 function digits(v){return String(v??'').replace(/\D/g,'').replace(/^0+(?=\d)/,'')}
 function num(el){return Number(digits(el?.value)||0)}
@@ -466,8 +507,26 @@ function txDebtState(tx){
   if(!debt)return 'none';
   return Number(debt.remaining)>0?'active':'paid';
 }
+let txFilterCacheState=null,txFilterCacheKey='',txFilterCacheRows=[];
+const txSearchIndexCache=new WeakMap();
+function getTransactionSearchIndex(){
+  if(!state)return [];
+  let index=txSearchIndexCache.get(state);
+  if(index)return index;
+  index=(state.transactions||[]).map(t=>({
+    transaction:t,
+    hay:[t.id,t.date,t.type,t.account,accName(t.account),t.amount,t.admin,t.systemCost,t.profit,t.note,t.payment,t.paymentAccount,accName(t.paymentAccount)].join(' ').toLowerCase(),
+    debtStatus:txDebtState(t)
+  }));
+  txSearchIndexCache.set(state,index);
+  return index;
+}
 function getFilteredTransactions(){
   if(!state)return [];
+  const cacheKey=['txSearch','txDateFrom','txDateTo','txModeFilter','txAccountFilter','txTypeFilter','txDebtFilter','txProfitFilter','txSort']
+    .map(id=>document.getElementById(id)?.value||'').join('¦');
+  if(txFilterCacheState===state&&txFilterCacheKey===cacheKey)return txFilterCacheRows;
+  if(txFilterCacheState!==state||txFilterCacheKey!==cacheKey)txPage=1;
   const q=(document.getElementById('txSearch')?.value||'').trim().toLowerCase();
   const from=document.getElementById('txDateFrom')?.value||'';
   const to=document.getElementById('txDateTo')?.value||'';
@@ -477,21 +536,21 @@ function getFilteredTransactions(){
   const debtStatus=document.getElementById('txDebtFilter')?.value||'all';
   const profitStatus=document.getElementById('txProfitFilter')?.value||'all';
   const sort=document.getElementById('txSort')?.value||'newest';
-  let rows=[...(state.transactions||[])].filter(t=>{
-    const hay=[t.id,t.date,t.type,t.account,accName(t.account),t.amount,t.admin,t.systemCost,t.profit,t.note,t.payment,t.paymentAccount,accName(t.paymentAccount)].join(' ').toLowerCase();
-    if(q&&!hay.includes(q))return false;
+  let rows=getTransactionSearchIndex().filter(entry=>{
+    const t=entry.transaction;
+    if(q&&!entry.hay.includes(q))return false;
     if(from&&String(t.date)<from)return false;
     if(to&&String(t.date)>to)return false;
     if(mode!=='all'&&t.payment!==mode)return false;
     if(account!=='all'&&t.account!==account)return false;
     if(type!=='all'&&t.type!==type)return false;
-    const ds=txDebtState(t);if(debtStatus!=='all'&&ds!==debtStatus)return false;
+    if(debtStatus!=='all'&&entry.debtStatus!==debtStatus)return false;
     const p=Number(t.profit)||0;
     if(profitStatus==='profit'&&p<=0)return false;
     if(profitStatus==='loss'&&p>=0)return false;
     if(profitStatus==='zero'&&p!==0)return false;
     return true;
-  });
+  }).map(entry=>entry.transaction);
   rows.sort((a,b)=>{
     if(sort==='oldest')return String(a.date).localeCompare(String(b.date))||String(a.id).localeCompare(String(b.id));
     if(sort==='amount-desc')return Number(b.amount)-Number(a.amount);
@@ -500,8 +559,16 @@ function getFilteredTransactions(){
     if(sort==='profit-asc')return Number(a.profit)-Number(b.profit);
     return String(b.date).localeCompare(String(a.date))||Number(b.createdAt||0)-Number(a.createdAt||0);
   });
+  txFilterCacheState=state;
+  txFilterCacheKey=cacheKey;
+  txFilterCacheRows=rows;
   return rows;
 }
+function scheduleTxSearchRender(){
+  clearTimeout(txSearchTimer);
+  txSearchTimer=setTimeout(()=>{txPage=1;renderTransactions()},180);
+}
+let txSearchTimer=null;
 function updateTxFilterSummary(rows){
   const sum=(key)=>rows.reduce((n,t)=>n+(Number(t[key])||0),0);
   const profit=rows.reduce((n,t)=>n+Math.max(0,Number(t.profit)||0),0);
@@ -528,14 +595,31 @@ function updateTxFilterUI(){
   const labels=active.map(id=>{const el=document.getElementById(id);const label=el.closest('div')?.querySelector('label')?.textContent||id;const value=el.tagName==='SELECT'?(el.selectedOptions[0]?.textContent||el.value):el.value;return `${label}: ${value}`;});
   chips.innerHTML=labels.map(x=>`<span class="rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-200 px-2.5 py-1 text-xs">${x}</span>`).join('');
 }
+const TX_PAGE_SIZE=50;
+let txPage=1;
+function changeTxPage(delta){
+  const total=getFilteredTransactions().length;
+  const pages=Math.max(1,Math.ceil(total/TX_PAGE_SIZE));
+  txPage=Math.min(pages,Math.max(1,txPage+delta));
+  renderTransactions();
+}
 function renderTransactions(){
   if(!state)return;
   const rows=getFilteredTransactions();
   updateTxFilterSummary(rows);
   updateTxFilterUI();
-  txRows.innerHTML=rows.map(t=>
+  const pages=Math.max(1,Math.ceil(rows.length/TX_PAGE_SIZE));
+  txPage=Math.min(pages,Math.max(1,txPage));
+  const start=(txPage-1)*TX_PAGE_SIZE;
+  const visibleRows=rows.slice(start,start+TX_PAGE_SIZE);
+  txRows.innerHTML=visibleRows.map(t=>
     `<tr class="border-b dark:border-slate-700"><td class="p-2"><b>${t.id}</b><div class="muted text-xs">${t.date}</div></td><td class="p-2">${t.type}<div class="muted text-xs">${accName(t.account)} · ${({cash:'Tunai',account:'Non-Tunai',debt:'Hutang',partial:'Bayar sebagian'}[t.payment]||t.payment)}</div>${t.note?`<div class="muted text-xs">${t.note}</div>`:''}</td><td class="p-2 text-right">${money(t.amount)}</td><td class="p-2 text-right ${Number(t.profit)<0?'amount-negative':'amount-positive'}">${money(t.profit)}</td><td class="p-2"><div class="flex justify-center gap-1"><button class="action-edit" onclick="editTransaction('${t.id}')">Edit</button><button class="action-delete" onclick="deleteTransaction('${t.id}')">Hapus</button></div></td></tr>`
   ).join('')||'<tr><td colspan="5" class="p-4 text-center muted">Tidak ada transaksi yang cocok dengan filter</td></tr>';
+  const pager=document.getElementById('txPagination');
+  if(pager){
+    const first=rows.length?start+1:0,last=Math.min(start+TX_PAGE_SIZE,rows.length);
+    pager.innerHTML=`<span class="muted">Menampilkan ${first}–${last} dari ${rows.length} transaksi · Halaman ${txPage}/${pages}</span><div class="flex gap-2"><button type="button" class="action-edit" onclick="changeTxPage(-1)" ${txPage<=1?'disabled':''} aria-label="Halaman sebelumnya">Sebelumnya</button><button type="button" class="action-edit" onclick="changeTxPage(1)" ${txPage>=pages?'disabled':''} aria-label="Halaman berikutnya">Berikutnya</button></div>`;
+  }
 }
 function initTxFilterOptions(){
   const el=document.getElementById('txTypeFilter');if(!el||el.dataset.ready)return;
@@ -760,8 +844,11 @@ function digitalSavedCountIsCurrent(source){
   const last=latestDigitalCheckItem(source);
   return !last||Number(last.book)===balance(source);
 }
-function renderWallets(){
+function renderWalletSummary(){
   dashboardWallets.innerHTML=ACC.filter(a=>a[0]!=='CASH').map(a=>`<div class="flex justify-between border-b pb-2 dark:border-slate-700"><span>${a[1]}</span><b>${money(balance(a[0]))}</b></div>`).join('');
+}
+function renderWallets(){
+  renderWalletSummary();
   walletInputs.innerHTML=ACC.filter(a=>a[0]!=='CASH').map(a=>{const saved= digitalSavedCountIsCurrent(a[0])?state.digitalCountBalances?.[a[0]]:undefined;return `<div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3"><div class="font-semibold text-sm mb-2">${a[1]}</div><div class="grid sm:grid-cols-2 gap-2"><div><label class="text-xs muted">Saldo tercatat aplikasi</label><div class="field bg-slate-100 dark:bg-slate-800">${money(balance(a[0]))}</div></div><div><label class="text-xs muted">Saldo real</label><input class="field digital-real-edit money-input" data-id="${a[0]}" type="text" inputmode="numeric" placeholder="Masukkan saldo real" value="${saved===undefined?'':moneyDigits(saved)}"></div></div><div class="text-xs muted mt-2" id="digital-diff-${a[0]}">${saved===undefined?(state.digitalCountBalances?.[a[0]]!==undefined?'Saldo berubah sejak pemeriksaan · periksa ulang':'Belum diperiksa'):'Selisih terakhir: '+money(Number(saved)-balance(a[0]))}</div></div>`}).join('');
   cashInputs.innerHTML=DENOMS.map(d=>{const count=Number(state.cashCountDenoms?.[d]??state.cashDenoms[d]??0),amount=d*count;return `<div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3"><div class="font-semibold text-sm mb-2">Pecahan ${money(d)}</div><div class="grid grid-cols-2 gap-2"><div><label class="text-xs muted">Jumlah lembar/keping</label><input class="field denom-count" data-denom="${d}" type="text" inputmode="numeric" value="${count}"></div><div><label class="text-xs muted">Total nominal</label><input class="field denom-amount money-input" data-denom="${d}" type="text" inputmode="numeric" value="${moneyDigits(amount)}"></div></div></div>`}).join('');
   bindCashDenomInputs();updateCashCheckPreview();renderCashCheckHistory();
@@ -973,8 +1060,25 @@ function editEvent(eventId){
 function deleteEvent(eventId){const e=state.events.find(x=>x.id===eventId);if(!e)return;if(e.type==='Koreksi selisih cash'&&hasLaterCashActivity(state,e))return alert('Koreksi ini tidak dapat dihapus karena sudah ada aktivitas cash setelahnya. Batalkan aktivitas cash yang lebih baru terlebih dahulu.');if(e.type==='Koreksi pecahan cash'&&hasLaterCashActivity(state,e))return alert('Koreksi pecahan ini tidak dapat dihapus karena sudah ada transaksi/mutasi cash setelahnya. Batalkan aktivitas cash yang lebih baru terlebih dahulu.');if(e.type!=='Reset semua saldo'&&lockedByBalanceReset(e))return alert('Mutasi berasal dari periode sebelum reset saldo dan tidak dapat dihapus.');if(e.type==='Reset semua saldo'&&Number(e.createdAt)!==Number(state.balanceResetAt))return alert('Hanya reset saldo paling baru yang dapat dibatalkan.');if(!confirm(`Hapus riwayat ${eventId} (${eventLabel(e.type)})? Dampak saldo mutasi ini akan dibalik.`))return;persist(s=>{const x=s.events.find(y=>y.id===eventId);if(!x)throw Error('Mutasi tidak ditemukan.');applyEventDelta(s,x,-1);assertNonNegativeBalances(s,'Hapus mutasi');s.events=s.events.filter(y=>y.id!==eventId);}).then(ok=>{if(ok){renderAll();alert('Mutasi dihapus dan dampak saldo dibalik.');}})}
 function renderRefunds(){
   refundRows.innerHTML=[...state.refunds].reverse().map(r=>`<div class="border rounded-xl p-3 dark:border-slate-700"><div class="flex justify-between gap-2 flex-wrap"><div><b>${r.id}</b><p class="text-sm">Periode ${r.periodStart} s.d. ${r.periodEnd}</p><p class="text-sm">Masuk ${r.dateReceived}</p><p class="amount-positive">${money(r.amount)}</p><p class="muted text-xs">${r.note||''}</p></div><div class="flex gap-1"><button class="action-edit" onclick="editRefund('${r.id}')">Edit</button><button class="action-delete" onclick="deleteRefund('${r.id}')">Hapus</button></div></div></div>`).join('')||'<p class="muted text-sm">Belum ada refund dicatat.</p>';
-  const refund=state.refunds.reduce((s,r)=>s+(Number(r.amount)||0),0),cost=state.transactions.filter(t=>String(t.type||'').includes('(EDC)')).reduce((s,t)=>s+(Number(t.systemCost)||0),0),profit=state.transactions.reduce((s,t)=>s+(Number(t.profit)||0),0),fees=state.transfers.reduce((s,t)=>s+(Number(t.fee)||0),0);
-  totalEdcCost.textContent=money(cost);refundReceived.textContent=money(refund);netEdcCost.textContent=money(cost-refund);transferFeesTotal.textContent=money(fees);profitBeforeRefund.textContent=money(profit);profitAfterRefund.textContent=money(profit+refund-fees);profitAfterRefund.className=profit+refund-fees<0?'amount-negative':'amount-positive';
+  updateDashboardAccountingSummary();
+}
+function updateDashboardAccountingSummary(){
+  if(!state)return;
+  let cost=0,profit=0,refund=0,fees=0;
+  for(const t of (state.transactions||[])){
+    if(String(t.type||'').includes('(EDC)'))cost+=Number(t.systemCost)||0;
+    profit+=Number(t.profit)||0;
+  }
+  for(const r of (state.refunds||[]))refund+=Number(r.amount)||0;
+  for(const t of (state.transfers||[]))fees+=Number(t.fee)||0;
+  const net=profit+refund-fees;
+  totalEdcCost.textContent=money(cost);
+  refundReceived.textContent=money(refund);
+  netEdcCost.textContent=money(cost-refund);
+  transferFeesTotal.textContent=money(fees);
+  profitBeforeRefund.textContent=money(profit);
+  profitAfterRefund.textContent=money(net);
+  profitAfterRefund.className=net<0?'amount-negative':'amount-positive';
 }
 
 function editRefund(refundId){
@@ -1013,7 +1117,35 @@ function editReconciliation(reconcileId){
 }
 
 function deleteReconciliation(reconcileId){const r=state.reconciliations.find(x=>x.id===reconcileId);if(!r)return;if(!confirm(`Hapus riwayat rekonsiliasi ${reconcileId}? Saldo pembukuan tidak berubah.`))return;persist(s=>{s.reconciliations=s.reconciliations.filter(x=>x.id!==reconcileId);}).then(ok=>{if(ok){renderAll();alert('Riwayat rekonsiliasi dihapus.');}})}
-function renderAll(){initTxFilterOptions();if(!state)return;assetTotal.textContent=money(totalAssets());document.getElementById('cashTotal').textContent=money(cashTotal());digitalTotal.textContent=money(totalDigital());debtTotal.textContent=money(openDebt());renderWallets();renderTransactions();renderDebts();renderEvents();renderRefunds();renderDigitalCheckHistory()}
+let renderFramePending=false;
+function scheduleRenderAll(){
+  if(renderFramePending)return;
+  renderFramePending=true;
+  const flush=()=>{renderFramePending=false;renderAll()};
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(flush);
+  else setTimeout(flush,16);
+}
+function renderActivePanel(){
+  if(!state)return;
+  const active=document.querySelector('.tab.active')?.dataset.tab||'transactions';
+  if(active==='transactions')renderTransactions();
+  else if(active==='wallets')renderWallets();
+  else if(active==='debts')renderDebts();
+  else if(active==='transfers')renderEvents();
+  else if(active==='refunds')renderRefunds();
+  // dashboard and backup need no heavy list rendering; summary is refreshed in renderAll().
+}
+function renderAll(){
+  initTxFilterOptions();
+  if(!state)return;
+  assetTotal.textContent=money(totalAssets());
+  document.getElementById('cashTotal').textContent=money(cashTotal());
+  digitalTotal.textContent=money(totalDigital());
+  debtTotal.textContent=money(openDebt());
+  renderWalletSummary();
+  updateDashboardAccountingSummary();
+  renderActivePanel();
+}
 function readDigitalRealInputs(){
   const items=[];document.querySelectorAll('.digital-real-edit').forEach(el=>{if(el.value.trim()==='')return;const actual=Number(digits(el.value))||0;if(actual<0)throw Error('Saldo real tidak boleh negatif.');items.push({source:el.dataset.id,name:accName(el.dataset.id),actual,book:balance(el.dataset.id),difference:actual-balance(el.dataset.id)});});
   if(!items.length)throw Error('Masukkan setidaknya satu saldo real.');return items;
