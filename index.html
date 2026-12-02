@@ -77,6 +77,8 @@ button{transition:filter .16s,transform .16s}button:hover{filter:brightness(.97)
 
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen">
+<div id="appBanner" style="display:none;position:fixed;left:0;right:0;top:0;z-index:100;padding:8px 12px;color:#fff;font-size:13px;gap:10px;align-items:center;justify-content:space-between"></div>
+<div id="buildTag" style="position:fixed;right:6px;bottom:4px;font-size:10px;opacity:.55;pointer-events:none;z-index:50"></div>
 <div id="editModalOverlay" aria-hidden="true">
   <section id="editModalDialog" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px">
@@ -221,6 +223,21 @@ button{transition:filter .16s,transform .16s}button:hover{filter:brightness(.97)
 </main></div>
 <style>.field{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px;background:white;color:#0f172a;margin-top:5px}.dark .field{background:#0f172a;color:#f8fafc;border-color:#475569}label{display:block}</style>
 <script>
+const APP_BUILD='2026-12-02-r3 · SW v20';
+function showAppBanner(msg,kind,actionLabel,action){
+  const b=document.getElementById('appBanner');if(!b)return;
+  b.style.background=kind==='error'?'#b91c1c':'#1d4ed8';b.innerHTML='';
+  const t=document.createElement('span');t.textContent=msg;b.appendChild(t);
+  const box=document.createElement('span');box.style.cssText='display:flex;gap:8px;flex-shrink:0';
+  const mk=(label,fn)=>{const x=document.createElement('button');x.type='button';x.textContent=label;x.style.cssText='background:rgba(255,255,255,.2);border-radius:6px;padding:2px 10px;font-weight:700';x.onclick=fn;box.appendChild(x);};
+  if(action)mk(actionLabel,action);
+  mk('Tutup',()=>{b.style.display='none'});
+  b.appendChild(box);b.style.display='flex';
+}
+window.addEventListener('error',e=>{const m=String(e.message||'');if(!m||m==='Script error.'||m.includes('ResizeObserver'))return;console.error(e.error||m);showAppBanner('Terjadi error: '+m,'error');});
+window.addEventListener('unhandledrejection',e=>{const m=String(e.reason&&e.reason.message||e.reason||'');if(!m)return;console.error(e.reason);showAppBanner('Terjadi error: '+m,'error');});
+document.addEventListener('DOMContentLoaded',()=>{const t=document.getElementById('buildTag');if(t)t.textContent='build '+APP_BUILD;});
+function safeRun(label,fn){try{return fn();}catch(e){console.error('[render:'+label+']',e);showAppBanner('Gagal menampilkan '+label+': '+(e&&e.message||e),'error');}}
 const firebaseConfig={apiKey:"AIzaSyCmhFRxUAAFHx00aoFryY-mjgGTRI_nFYpt",authDomain:"brilink-2a99c.firebaseapp.com",databaseURL:"https://brilink-2a99c-default-rtdb.firebaseio.com",projectId:"brilink-2a99c",storageBucket:"brilink-2a99c.appspot.com",messagingSenderId:"1088184959846",appId:"1:1088184959846:web:c1sa9efcc3235104r77ea7"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database();let pin='',state=null,listener=null;
 const ACC=[['BRI','BRI (BRImo/BRILink)'],['JAGO','Bank Jago (termasuk Cadangan & GoPay)'],['DANA','DANA'],['SEABANK','SeaBank (termasuk ShopeePay/Mitra Shopee)'],['AMAR','Amar Bank'],['CASH','Cash fisik']];const WALLET_IDS=ACC.map(x=>x[0]);const DENOMS=[100000,50000,20000,10000,5000,2000,1000,500];
@@ -258,9 +275,17 @@ function startApp(ref){
   document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('hidden',x.id!=='transactions'));
   setupForms();
 }
+function asRecordArray(v){
+  // Firebase membuang array kosong dan mengembalikan array berlubang sebagai objek; pulihkan tanpa menghilangkan data.
+  let a;
+  if(Array.isArray(v))a=v;
+  else if(v&&typeof v==='object'){const ks=Object.keys(v);a=(ks.every(k=>/^\d+$/.test(k))?ks.sort((x,y)=>x-y):ks).map(k=>v[k]);}
+  else a=[];
+  return a.some(x=>!x||typeof x!=='object')?a.filter(x=>x&&typeof x==='object'):a;
+}
 function ensureIds(s){
   const specs=[['transactions','TRX'],['debts','PIU'],['transfers','TRF'],['events','EVT'],['refunds','RFD'],['reconciliations','REK']];
-  for(const [key,prefix] of specs){if(!Array.isArray(s[key]))s[key]=[];s[key].forEach((x,i)=>{if(!x.id)x.id=`${prefix}-MIG-${String(i+1).padStart(4,'0')}`;});}
+  for(const [key,prefix] of specs){s[key]=asRecordArray(s[key]);s[key].forEach((x,i)=>{if(!x.id)x.id=`${prefix}-MIG-${String(i+1).padStart(4,'0')}`;});}
   (s.debts||[]).forEach(d=>{if(!Array.isArray(d.payments))d.payments=[];d.payments.forEach((p,i)=>{if(!p.id)p.id=p.initial?`INIT-${d.transactionId||d.id}`:(!p.createdAt?`INIT-${d.transactionId||d.id}`:`PEL-${d.id}-${i+1}`);if(!p.createdAt&&!p.initial)p.initial=true;});});
 }
 let sessionIdsNormalized=false;
@@ -270,7 +295,8 @@ function normalize(){
   if(!sessionIdsNormalized){ensureIds(state);sessionIdsNormalized=true;}
   // Firebase tidak menyimpan array kosong: setelah hapus/reset, kunci array hilang dari snapshot.
   // Pastikan semua koleksi selalu ada di setiap snapshot (O(1)), bukan hanya saat login.
-  for(const k of ['transactions','debts','transfers','events','refunds','reconciliations']){if(!Array.isArray(state[k]))state[k]=[];}
+  for(const k of ['transactions','debts','transfers','events','refunds','reconciliations'])state[k]=asRecordArray(state[k]);
+  (state.debts||[]).forEach(d=>{if(!Array.isArray(d.payments))d.payments=d.payments&&typeof d.payments==='object'?asRecordArray(d.payments):[];});
   if(!state.rates||typeof state.rates!=='object')state.rates={};
   if(!state.balances)state.balances=clone(DEFAULT.balances);
   if(!state.cashDenoms)state.cashDenoms=clone(DEFAULT.cashDenoms);
@@ -319,7 +345,7 @@ function persist(mutator){
     if(!Array.isArray(s.digitalChecks))s.digitalChecks=[];
     if(!s.openingSnapshots)s.openingSnapshots={};
     mutator(s);return s;
-  }).then(r=>{if(!r.committed)throw Error('Firebase tidak mengonfirmasi penyimpanan.');return true;})
+  }).then(r=>{if(!r.committed)throw Error('Firebase tidak mengonfirmasi penyimpanan.');try{const v=r.snapshot&&typeof r.snapshot.val==='function'?r.snapshot.val():null;if(v){state=v;normalize();}}catch(_){}return true;})
    .catch(e=>{alert('Gagal menyimpan: '+(e?.message||e));return false;});
 }
 function id(prefix,arr){
@@ -1140,15 +1166,15 @@ function renderActivePanel(){
   // dashboard and backup need no heavy list rendering; summary is refreshed in renderAll().
 }
 function renderAll(){
-  initTxFilterOptions();
+  safeRun('filter transaksi',initTxFilterOptions);
   if(!state)return;
-  assetTotal.textContent=money(totalAssets());
-  document.getElementById('cashTotal').textContent=money(cashTotal());
-  digitalTotal.textContent=money(totalDigital());
-  debtTotal.textContent=money(openDebt());
-  renderWalletSummary();
-  updateDashboardAccountingSummary();
-  renderActivePanel();
+  safeRun('total aset',()=>{assetTotal.textContent=money(totalAssets())});
+  safeRun('total cash',()=>{document.getElementById('cashTotal').textContent=money(cashTotal())});
+  safeRun('total digital',()=>{digitalTotal.textContent=money(totalDigital())});
+  safeRun('total piutang',()=>{debtTotal.textContent=money(openDebt())});
+  safeRun('ringkasan saldo',renderWalletSummary);
+  safeRun('ringkasan akuntansi',updateDashboardAccountingSummary);
+  safeRun('menu aktif',renderActivePanel);
 }
 function readDigitalRealInputs(){
   const items=[];document.querySelectorAll('.digital-real-edit').forEach(el=>{if(el.value.trim()==='')return;const actual=Number(digits(el.value))||0;if(actual<0)throw Error('Saldo real tidak boleh negatif.');items.push({source:el.dataset.id,name:accName(el.dataset.id),actual,book:balance(el.dataset.id),difference:actual-balance(el.dataset.id)});});
@@ -1410,8 +1436,18 @@ async function restoreFullBackup() {
 // Register the service worker so the site can be installed as a PWA.
 // The app still requires an internet connection for Firebase and its CDN libraries.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hadController = !!navigator.serviceWorker.controller;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('PWA service worker:', err));
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      // Cek versi baru secara eksplisit (browser tidak selalu memeriksa sw.js sendiri setelah deploy).
+      navigator.serviceWorker.ready.then(r => setTimeout(() => r.update().catch(() => {}), 1000));
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing; if (!w) return;
+        w.addEventListener('statechange', () => {
+          if (w.state === 'activated' && hadController) showAppBanner('Versi baru aplikasi sudah siap.', 'info', 'Muat ulang', () => location.reload());
+        });
+      });
+    }).catch(err => console.warn('PWA service worker:', err));
   });
 }
 
