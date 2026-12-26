@@ -88,3 +88,14 @@ PERFORMANCE OPTIMIZATION V18
 - Replaced spread/map-based ID maximum calculation with a single-pass loop to reduce temporary arrays and argument expansion for large histories.
 - Firebase schema/path and ledger calculations are unchanged.
 - Cross-device and real Firebase testing remains required, especially when older app versions write concurrently.
+
+
+UPDATE TARIF PLN (v21)
+- Jenis PLN menjadi 4: PLN Token, PLN Token (EDC), PLN Tagihan, PLN Tagihan (EDC).
+  Tanpa label (EDC) berarti non-EDC; frasa Non-EDC tidak lagi ditulis untuk PLN.
+- Tarif non-EDC tetap: <=100rb 3.000, <=500rb 4.000, <=1jt 5.000, <=2jt 7.000.
+- Tarif EDC (Token dan Tagihan sama) = non-EDC + 1.500 per tier:
+  <=100rb 4.500, <=500rb 5.500, <=1jt 6.500, <=2jt 8.500.
+  Potongan sistem EDC 3.000.
+- Transaksi lama bernama 'PLN Tagihan (Non-EDC / App)' tetap dikenali tarif dan ikonnya.
+- Cache Service Worker dinaikkan ke v21.
