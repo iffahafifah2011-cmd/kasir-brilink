@@ -99,3 +99,10 @@ UPDATE TARIF PLN (v21)
   Potongan sistem EDC 3.000.
 - Transaksi lama bernama 'PLN Tagihan (Non-EDC / App)' tetap dikenali tarif dan ikonnya.
 - Cache Service Worker dinaikkan ke v21.
+
+
+REVISI TARIF PLN EDC (v22)
+- Tarif PLN EDC per tier (4.500 / 5.500 / 6.500 / 8.500) sekarang masuk ke
+  potongan sistem, bukan admin pelanggan. Kolom admin PLN EDC terisi 0.
+- Tarif PLN non-EDC tidak berubah.
+- Cache Service Worker dinaikkan ke v22.
