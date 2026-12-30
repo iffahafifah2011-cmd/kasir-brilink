@@ -411,7 +411,7 @@ function setupForms(){
   document.getElementById('transferForm')?.addEventListener('submit',saveTransfer);
   bindMoneyInputs();renderAll();applyRatePreview();
 }
-function previewProfit(){const p=num(txAdmin)-num(txCost);txProfitPreview.textContent=money(p);txProfitPreview.className=p<0?'text-red-600':'text-emerald-600'}
+function previewProfit(){const p=txType.value==='PKH'?num(txAdmin):num(txAdmin)-num(txCost);txProfitPreview.textContent=money(p);txProfitPreview.className=p<0?'text-red-600':'text-emerald-600'}
 function calcRate(type,amount){
   const n=Number(amount)||0;let rows=null;
   const isEDC=String(type).includes('(EDC)');
@@ -422,7 +422,7 @@ function calcRate(type,amount){
   if(type.includes('BRI'))rows=mk(bri,4000);
   else if(type.includes('Bank Lain (EDC)'))rows=mk(bank,6500);
   else if(type.includes('Bank Lain'))rows=mk(bankNon,0);
-  else if(type==='PKH')rows=[[600000,15000,10500],[1200000,20000,10500],[1800000,25000,10500],[2400000,30000,10500],[3000000,35000,10500]];
+  else if(type==='PKH')rows=[[600000,4500,10500],[1200000,9500,10500],[1800000,14500,10500],[2400000,19500,10500],[3000000,24500,10500]]; /* PKH selalu EDC: potongan sistem tetap 10.500 (cek saldo 4.000 + transfer bank lain 6.500), admin = sisa band lama. Input EDC = nominal-10.500, cash pelanggan = nominal-10.500-admin, profit = admin. */
   else if(type.includes('DANA & e-Wallet'))rows=[[10000,1000,0],[50000,2000,0],[100000,3000,0],[500000,4000,0],[1000000,5000,0],[2000000,7000,0],[3000000,10000,0],[5000000,15000,0],[10000000,25000,0],[20000000,40000,0]];
   else if(type==='Pulsa'||type==='Paket Data')rows=[[50000,2000,0],[100000,3000,0],[300000,4000,0],[500000,5000,0]];
   /* PLN tanpa label (EDC) adalah non-EDC. Untuk PLN EDC, tarif per tier
@@ -433,7 +433,7 @@ function calcRate(type,amount){
   else if(type==='PLN Token (EDC)'||type==='PLN Tagihan (EDC)')rows=[[100000,0,4500],[500000,0,5500],[1000000,0,6500],[2000000,0,8500]];
   else if(type==='Pajak Kendaraan')rows=[[1000000,5000,0],[3000000,10000,0],[5000000,15000,0],[10000000,25000,0]];
   else if(type==='Pajak Kendaraan + Print')rows=[[1000000,7000,0],[3000000,12000,0],[5000000,17000,0],[10000000,27000,0]];
-  if(!rows)return null;const hit=rows.find(x=>n<=x[0]);if(!hit)return {outOfRange:true};return {admin:hit[1],cost:isEDC?hit[2]:0};
+  if(!rows)return null;const hit=rows.find(x=>n<=x[0]);if(!hit)return {outOfRange:true};return {admin:hit[1],cost:(isEDC||type==='PKH')?hit[2]:0};
 }
 function syncSystemCostField(){const applicable=String(txType.value).includes('(EDC)')||txType.value==='PKH';txCost.disabled=!applicable;txCost.title=applicable?'Potongan sistem mengikuti skema tarif.':'Non-EDC tidak dikenakan potongan sistem.';}
 function applyRatePreview(){
@@ -454,7 +454,7 @@ function saveTransaction(e){
   if(rate?.outOfRange&&!txAdmin.dataset.manual)return alert('Nominal melebihi batas tarif. Masukkan tarif admin secara manual untuk melanjutkan.');
   if(rate?.outOfRange&&!txCost.dataset.manual)txCost.value='0';
   if(!hasRate&&!rate&&!txAdmin.dataset.manual)return alert('Tarif untuk jenis transaksi ini belum tersedia. Isi admin secara manual.');
-  const a=num(txAdmin),c=(String(type).includes('(EDC)')||type==='PKH')?num(txCost):0,profit=a-c;
+  const a=num(txAdmin),c=(String(type).includes('(EDC)')||type==='PKH')?num(txCost):0,profit=type==='PKH'?a:a-c;
   if(!String(type).includes('(EDC)')&&type!=='PKH'){txCost.value='0';txCost.dataset.manual='';}
   const isCashPayout=type.startsWith('Tarik Tunai')||type==='PKH';
   const isWalletTopup=type.startsWith('Top Up DANA');
@@ -848,7 +848,7 @@ function editTransaction(txId){
       const old=s.transactions.find(t=>t.id===txId);if(!old)throw Error('Transaksi tidak ditemukan.');
       const oldDebt=findTxDebt(s,old);if(oldDebt&&txHasLaterPayments(oldDebt))throw Error('Piutang memiliki pelunasan lanjutan. Batalkan pelunasan tersebut dahulu.');
       applyTxLedger(s,old,-1);assertNonNegativeBalances(s,'Edit transaksi');if(oldDebt)s.debts=s.debts.filter(d=>d.id!==oldDebt.id);
-      Object.assign(old,{type:v.type,account:v.account,amount:v.amount,admin:v.admin,systemCost,profit:v.admin-systemCost,payment:v.payment,paymentAccount:v.payment==='account'?v.paymentAccount:null,paidNow:paid,paidSource:v.payment==='partial'?v.paidSource:null,date:v.date,note:v.note,flow:inbound?'in':'out',updatedAt:Date.now()});
+      Object.assign(old,{type:v.type,account:v.account,amount:v.amount,admin:v.admin,systemCost,profit:v.type==='PKH'?v.admin:v.admin-systemCost,payment:v.payment,paymentAccount:v.payment==='account'?v.paymentAccount:null,paidNow:paid,paidSource:v.payment==='partial'?v.paidSource:null,date:v.date,note:v.note,flow:inbound?'in':'out',updatedAt:Date.now()});
       applyTxLedger(s,old,1);
       const remaining=charge-paid;
       if((v.payment==='debt'||v.payment==='partial')&&remaining>0){

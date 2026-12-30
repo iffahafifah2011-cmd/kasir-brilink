@@ -1,4 +1,4 @@
-const CACHE_NAME = 'brilink-smart-kasir-modern-v23';
+const CACHE_NAME = 'brilink-smart-kasir-modern-v24';
 const CORE = ['./', './index.html', './assets/tailwind-static.css', './manifest.json', './assets/bri.png', './assets/jago.png', './assets/dana.png', './assets/seabank.png', './assets/amar.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 // Install: ambil file langsung dari jaringan (cache:'reload' melewati cache HTTP GitHub Pages),
